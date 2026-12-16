@@ -1,0 +1,124 @@
+# Backend WFM LOCALE per sviluppo e test dell'app, indipendente dal backend
+# del collega. Vedi backend-locale/README.md.
+#
+#   docker compose up -d --build     avvia (e carica i dati di test la prima volta)
+#   docker compose down              ferma (i dati restano)
+#   docker compose down -v           ferma e CANCELLA i dati (reset completo)
+
+name: wfm-locale
+
+services:
+  backend:
+    # Il codice del backend NON e' in questo repository: si costruisce dalla
+    # copia locale del suo repository (percorso in .env, BACKEND_DIR).
+    build:
+      context: ${BACKEND_DIR:-../Backend-WFM-VIVA-dev/Backend-WFM-VIVA-dev}
+    image: wfm-backend-locale
+    # Nessuna porta sul PC: il tablet passa dalla "gateway" qui sotto.
+    environment:
+      PORT: "4000"
+      PUBLIC_URL: "http://localhost:${PORTA:-4100}"
+      PERSIST: "true"
+      LOG_HTTP: "${LOG_HTTP:-base}"
+      # Nessun collegamento a SAP: niente pull (SAP_URL vuoto) e nessuna
+      # scrittura. 'mock' simula i numeri SAP (iniziano per 9).
+      SAP_URL: ""
+      SAP_WRITE_MODE: "${SAP_WRITE_MODE:-off}"
+    volumes:
+      # Dati di lavoro (ordini, assegnazioni, bozze, allegati, sessioni):
+      # volume Docker separato, azzerabile con "docker compose down -v".
+      - dati:/app/data
+      # Anagrafiche di test, in sola lettura: il backend le legge all'avvio.
+      - ./seed/dati/tecnici.json:/app/data/tecnici.json:ro
+      - ./seed/dati/anagrafiche.json:/app/data/anagrafiche.json:ro
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 40
+      start_period: 20s
+    restart: unless-stopped
+
+  # Carica gli ordini e gli avvisi di test tramite le API del backend (push
+  # SOAP come SAP, assegnazione come il cruscotto). Non fa nulla se i dati ci
+  # sono gia'; FORCE=1 li azzera e li ricarica.
+  seed:
+    image: curlimages/curl:8.11.1
+    entrypoint: ["sh", "/seed/seed.sh"]
+    environment:
+      BACKEND_URL: "http://backend:4000"
+      FORCE: "${FORCE:-0}"
+    volumes:
+      - ./seed:/seed:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: "no"
+
+  # Porta d'ingresso del tablet (4100 sul PC). Aggiunge la rotta dell'assistente
+  # AI (POST /api/v1/assistente/esito) e inoltra tutto il resto al backend,
+  # senza modificarne il codice. Vedi assistente/server.mjs.
+  gateway:
+    image: node:20-alpine
+    command: ["node", "/srv/server.mjs"]
+    ports:
+      # Porta 4100 sul PC: diversa dalla 4000 del backend del collega, cosi'
+      # i due ambienti non si confondono mai.
+      - "${PORTA:-4100}:4000"
+    environment:
+      PORT: "4000"
+      BACKEND_URL: "http://backend:4000"
+      # Chiave gratuita da https://console.groq.com/keys (solo in .env).
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"
+      ASSISTENTE_MODELLO: "${ASSISTENTE_MODELLO:-openai/gpt-oss-120b}"
+      ASSISTENTE_LOG: "${ASSISTENTE_LOG:-}"
+    volumes:
+      - ./assistente:/srv:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # --- solo per test-api.ps1 (profilo "test") ---------------------------------
+  # Modello AI finto con risposte fisse: prova la rotta dell'assistente senza
+  # chiave e senza consumare quota.
+  llm-finto:
+    profiles: ["test"]
+    image: node:20-alpine
+    command: ["node", "/srv/llm-finto.mjs"]
+    volumes:
+      - ./test:/srv:ro
+
+  gateway-test:
+    profiles: ["test"]
+    image: node:20-alpine
+    command: ["node", "/srv/server.mjs"]
+    environment:
+      PORT: "4000"
+      BACKEND_URL: "http://backend:4000"
+      GROQ_API_KEY: "chiave-finta"
+      ASSISTENTE_LLM_URL: "http://llm-finto:4000"
+      ASSISTENTE_MODELLO: "finto"
+    volumes:
+      - ./assistente:/srv:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      llm-finto:
+        condition: service_started
+
+volumes:
+  dati:

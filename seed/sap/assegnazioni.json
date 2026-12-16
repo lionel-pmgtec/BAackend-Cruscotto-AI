@@ -1,0 +1,85 @@
+{
+  "items": [
+    {
+      "tipo": "odl",
+      "id": "000090000001",
+      "technicianCID": "TEC001",
+      "data": "__OGGI__",
+      "oraInizio": "08:00",
+      "oraFine": "09:00",
+      "stato": "RICEVUTO"
+    },
+    {
+      "tipo": "odl",
+      "id": "000090000002",
+      "technicianCID": "TEC001",
+      "data": "__OGGI__",
+      "oraInizio": "09:00",
+      "oraFine": "10:00",
+      "stato": "RICEVUTO"
+    },
+    {
+      "tipo": "odl",
+      "id": "000090000003",
+      "technicianCID": "TEC001",
+      "data": "__OGGI__",
+      "oraInizio": "10:00",
+      "oraFine": "11:00",
+      "stato": "RICEVUTO"
+    },
+    {
+      "tipo": "odl",
+      "id": "000090000004",
+      "technicianCID": "TEC001",
+      "data": "__OGGI__",
+      "oraInizio": "11:00",
+      "oraFine": "12:00",
+      "stato": "RICEVUTO"
+    },
+    {
+      "tipo": "odl",
+      "id": "000090000005",
+      "technicianCID": "TEC001",
+      "data": "__OGGI__",
+      "oraInizio": "14:00",
+      "oraFine": "15:00",
+      "stato": "RICEVUTO"
+    },
+    {
+      "tipo": "odl",
+      "id": "000090000006",
+      "technicianCID": "TEC001",
+      "data": "__OGGI__",
+      "oraInizio": "15:00",
+      "oraFine": "16:00",
+      "stato": "RICEVUTO"
+    },
+    {
+      "tipo": "avviso",
+      "id": "000400090001",
+      "technicianCID": "TEC001",
+      "data": "__OGGI__",
+      "oraInizio": "08:30",
+      "oraFine": "09:00",
+      "stato": "RICEVUTO"
+    },
+    {
+      "tipo": "avviso",
+      "id": "000400090002",
+      "technicianCID": "TEC001",
+      "data": "__OGGI__",
+      "oraInizio": "08:45",
+      "oraFine": "09:15",
+      "stato": "RICEVUTO"
+    },
+    {
+      "tipo": "avviso",
+      "id": "000400090003",
+      "technicianCID": "TEC001",
+      "data": "__OGGI__",
+      "oraInizio": "09:15",
+      "oraFine": "09:45",
+      "stato": "RICEVUTO"
+    }
+  ]
+}

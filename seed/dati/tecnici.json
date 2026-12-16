@@ -1,0 +1,9 @@
+[
+  { "cid": "TEC001", "nome": "Andrea",   "cognome": "Marchetti", "workCenter": "ACNOT01A", "squadra": "Squadra Senigallia", "email": "tec001@test.local" },
+  { "cid": "TEC002", "nome": "Giulia",   "cognome": "Santoni",   "workCenter": "ACNOT01A", "squadra": "Squadra Senigallia", "email": "tec002@test.local" },
+  { "cid": "TEC003", "nome": "Paolo",    "cognome": "Cesaroni",  "workCenter": "ACNOT01A", "squadra": "Squadra Ancona",     "email": "tec003@test.local" },
+  { "cid": "TEC004", "nome": "Francesca","cognome": "Pieroni",   "workCenter": "ACNOT01A", "squadra": "Squadra Ancona",     "email": "tec004@test.local" },
+  { "cid": "TEC005", "nome": "Stefano",  "cognome": "Galli",     "workCenter": "ACNOT01A", "squadra": "Squadra Jesi",       "email": "tec005@test.local" },
+  { "cid": "MROSSI", "nome": "Marco",    "cognome": "Rossi",     "workCenter": "ACNOT01A", "squadra": "Squadra Jesi",       "email": "mrossi@test.local" },
+  { "cid": "LBIANCHI", "nome": "Laura",  "cognome": "Bianchi",   "workCenter": "ACNOT01A", "squadra": "Squadra Ancona",     "email": "lbianchi@test.local" }
+]

@@ -1,0 +1,2 @@
+# Lo script gira in un container Linux: deve restare con fine riga LF.
+*.sh text eol=lf

@@ -1,0 +1,84 @@
+{
+  "materials": [
+    { "materialCode": "M001", "description": "Contatore acqua DN15",              "unitOfMeasure": "PZ", "barcode": "8000000000011", "defaultWarehouseCode": "W01", "stockDisponibile": 25 },
+    { "materialCode": "M002", "description": "Contatore acqua DN20",              "unitOfMeasure": "PZ", "barcode": "8000000000028", "defaultWarehouseCode": "W01", "stockDisponibile": 18 },
+    { "materialCode": "M003", "description": "Contatore acqua DN25",              "unitOfMeasure": "PZ", "barcode": "8000000000035", "defaultWarehouseCode": "W01", "stockDisponibile": 12 },
+    { "materialCode": "M004", "description": "Contatore acqua DN40",              "unitOfMeasure": "PZ", "barcode": "8000000000042", "defaultWarehouseCode": "W01", "stockDisponibile": 8 },
+    { "materialCode": "M005", "description": "Tubo PE100 DN32 PN16",              "unitOfMeasure": "M",  "barcode": "8000000000059", "defaultWarehouseCode": "W01", "stockDisponibile": 500 },
+    { "materialCode": "M006", "description": "Raccordo a compressione 1/2\"",     "unitOfMeasure": "PZ", "barcode": "8000000000066", "defaultWarehouseCode": "W01", "stockDisponibile": 80 },
+    { "materialCode": "M007", "description": "Raccordo a compressione 3/4\"",     "unitOfMeasure": "PZ", "barcode": "8000000000073", "defaultWarehouseCode": "W01", "stockDisponibile": 60 },
+    { "materialCode": "M008", "description": "Valvola a sfera 1/2\"",             "unitOfMeasure": "PZ", "barcode": "8000000000080", "defaultWarehouseCode": "W02", "stockDisponibile": 15 },
+    { "materialCode": "M009", "description": "Valvola a sfera 3/4\"",             "unitOfMeasure": "PZ", "barcode": "8000000000097", "defaultWarehouseCode": "W02", "stockDisponibile": 10 },
+    { "materialCode": "M010", "description": "Guarnizione piana 1/2\"",           "unitOfMeasure": "PZ", "barcode": "8000000000103", "defaultWarehouseCode": "W01", "stockDisponibile": 120 },
+    { "materialCode": "M011", "description": "Nastro sigillante in PTFE",         "unitOfMeasure": "PZ", "barcode": "8000000000110", "defaultWarehouseCode": "W01", "stockDisponibile": 300 },
+    { "materialCode": "M012", "description": "Sigillo antifrode contatore",       "unitOfMeasure": "PZ", "barcode": "8000000000127", "defaultWarehouseCode": "W01", "stockDisponibile": 250 },
+    { "materialCode": "M013", "description": "Manicotto elettrosaldabile DN32",   "unitOfMeasure": "PZ", "barcode": "8000000000134", "defaultWarehouseCode": "W02", "stockDisponibile": 240 },
+    { "materialCode": "M014", "description": "Rubinetto di arresto 1/2\"",        "unitOfMeasure": "PZ", "barcode": "8000000000141", "defaultWarehouseCode": "W01", "stockDisponibile": 40 },
+    { "materialCode": "M015", "description": "Chiusino in ghisa per pozzetto",    "unitOfMeasure": "PZ", "barcode": "8000000000158", "defaultWarehouseCode": "W03", "stockDisponibile": 35 }
+  ],
+  "warehouses": [
+    { "code": "W01", "name": "Magazzino Senigallia" },
+    { "code": "W02", "name": "Magazzino Ancona" },
+    { "code": "W03", "name": "Magazzino Jesi" }
+  ],
+  "meterBrands": ["ABB", "Diehl", "Itron", "Maddalena", "Sensus"],
+  "tamCodes": ["TAM01", "TAM02", "TAM03"],
+  "causes": [
+    { "code": "C01", "label": "Contatore guasto" },
+    { "code": "C02", "label": "Contatore fermo" },
+    { "code": "C03", "label": "Perdita idrica" },
+    { "code": "C04", "label": "Vetustà apparecchiatura" },
+    { "code": "C05", "label": "Richiesta del cliente" }
+  ],
+  "solutions": [
+    { "code": "S01", "label": "Sostituzione contatore" },
+    { "code": "S02", "label": "Riparazione perdita" },
+    { "code": "S03", "label": "Sostituzione raccordo" },
+    { "code": "S04", "label": "Verifica senza intervento" },
+    { "code": "S05", "label": "Apertura fornitura" }
+  ],
+  "equipment": [],
+  "woTypes": [],
+  "woFields": {},
+  "lookups": {
+    "avviso-types": [
+      { "code": "ZH", "label": "Pronto Intervento H2O" },
+      { "code": "PA", "label": "Richiesta Preventivo Acqua" },
+      { "code": "AS", "label": "Avviso di servizio" }
+    ],
+    "avviso-priorities": [
+      { "code": "App. da fissare", "label": "App. da fissare" },
+      { "code": "Urgente", "label": "Urgente" },
+      { "code": "Normale", "label": "Normale" },
+      { "code": "Bassa", "label": "Bassa" }
+    ],
+    "avviso-user-statuses": [
+      { "code": "I0001", "label": "Iniziato" },
+      { "code": "I0002", "label": "In esecuzione" },
+      { "code": "I0003", "label": "Completato" }
+    ],
+    "avviso-verification-results": [
+      { "code": "OK", "label": "Verifica positiva" },
+      { "code": "NO", "label": "Verifica negativa" },
+      { "code": "PD", "label": "Da approfondire" }
+    ],
+    "suspension-reasons": [
+      { "code": "CLA", "label": "Cliente assente" },
+      { "code": "MAT", "label": "Materiale mancante" },
+      { "code": "ACC", "label": "Accesso impossibile" },
+      { "code": "MET", "label": "Condizioni meteo avverse" }
+    ],
+    "pm-activities": [
+      { "code": "ADS", "label": "Apertura" },
+      { "code": "CHS", "label": "Chiusura" },
+      { "code": "LET", "label": "Lettura" },
+      { "code": "RIP", "label": "Riparazione" },
+      { "code": "VER", "label": "Verifica" }
+    ],
+    "work-cycles": [
+      { "code": "SOSCONT1", "label": "Sostituzione contatore" },
+      { "code": "SOSPNRR", "label": "Sostituzione app. misura (PNRR)" },
+      { "code": "PROINT2", "label": "Pronto intervento fognatura" }
+    ]
+  }
+}

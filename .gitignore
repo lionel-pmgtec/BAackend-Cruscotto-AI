@@ -1,0 +1,3 @@
+# Configurazione personale con la chiave Groq: non va mai sul repository.
+# Il modello da copiare e' .env.example
+.env

@@ -1,0 +1,986 @@
+{
+  "info": {
+    "name": "WFM - test API backend locale",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Copia di WFM_TEST.postman_collection.json con il controllo dello stato HTTP atteso su ogni richiesta. Si lancia con backend-locale/test-api.ps1."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0 - Preparazione",
+      "description": "",
+      "item": [
+        {
+          "name": "Login tablet TEC001 -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "La password NON e verificata in sviluppo: basta un CID presente in data/tecnici.json (TEC001..TEC005, MROSSI, LBIANCHI). Salva il token nella variabile token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cid\": \"TEC001\",\n  \"password\": \"x\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('login ok', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Health -> 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1 - DA SAP (Cruscotto): simulazione del push SAP",
+      "description": "Da usare quando l'OdL/avviso nasce in SAP. In produzione il push lo fa SAP (riceviPM) o il pulsante Aggiorna (pull).",
+      "item": [
+        {
+          "name": "1.1 Push SOAP riceviPM: 6 OdL + 3 avvisi -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/soap/pm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "soap",
+                "pm"
+              ]
+            },
+            "description": "Stesso contenuto di riceviPM_TEST.xml. Risposta attesa: Salvati 6 ordini e 3 avvisi. Numeri e matricole sono inventati per il test.",
+            "body": {
+              "mode": "raw",
+              "raw": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!--\n  Messaggio SOAP riceviPM di TEST — simula SAP che spinge OdL e Avvisi al backend.\n  Formato identico a Backend-WFM-VIVA/examples/riceviPM-request.xml.\n  Numeri ordine/avviso e matricole: INVENTATI per il test (intervallo 0000900000xx / 0004000900xx).\n  Codici (TIPO_ORDINE, TP_ATT_PM, CHIAVE_CONTR, cicli, priorità): verificati sul backend.\n  Invio: vedi DATI_TEST.md (POST su /soap/pm, Content-Type text/xml).\n-->\n<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:pm=\"urn:vivaservizi:wfm:pm\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <pm:riceviPM>\n      <MESSAGGIO>\n        <ID_MSG>TEST0000000000000000000000000001</ID_MSG>\n        <DATA_ORA>20260924090000</DATA_ORA>\n        <SISTEMA>DG1</SISTEMA>\n        <MANDANTE>010</MANDANTE>\n        <ORDINI>\n\n          <!-- 1) ATTIVAZIONE — POSA contatore (TP_ATT_PM=POS): il contatore NON è in anagrafica -->\n          <item>\n            <ORDINE>000090000001</ORDINE>\n            <TIPO_ORDINE>ATTI</TIPO_ORDINE>\n            <TIPO_ORDINE_DESC>Misuratori - Apertura (sigillo)</TIPO_ORDINE_DESC>\n            <TP_ATT_PM>POS</TP_ATT_PM>\n            <DESCRIZIONE>Posa contatore - nuovo allaccio</DESCRIZIONE>\n            <DIVISIONE>SP1</DIVISIONE>\n            <CENTRO_MANUT>SP1</CENTRO_MANUT>\n            <CL_LAV_RESP>ACNOT01A</CL_LAV_RESP>\n            <STATO>RIL. CALP EDCO KKMP NLIA</STATO>\n            <DATA_CREAZ>2026-09-24</DATA_CREAZ>\n            <DATA_INIZIO>2026-09-24</DATA_INIZIO>\n            <DATA_FINE>2026-09-24</DATA_FINE>\n            <PRIORITA>3</PRIORITA>\n            <SETTORE_CONTABILE>POT</SETTORE_CONTABILE>\n            <CLIENTE>\n              <NOME>Mario</NOME>\n              <COGNOME>Rossi</COGNOME>\n              <TELEFONO>3401234567</TELEFONO>\n            </CLIENTE>\n            <INDIRIZZO>\n              <VIA>VIA ROMA</VIA>\n              <CIVICO>10</CIVICO>\n              <CAP>60019</CAP>\n              <LOCALITA>SENIGALLIA</LOCALITA>\n              <PROVINCIA>AN</PROVINCIA>\n            </INDIRIZZO>\n            <OPERAZIONI>\n              <item><OPERAZIONE>0010</OPERAZIONE><DESCRIZIONE>Trasferimento</DESCRIZIONE><CHIAVE_CONTR>PM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n              <item><OPERAZIONE>0040</OPERAZIONE><DESCRIZIONE>Lavori Idraulici</DESCRIZIONE><CHIAVE_CONTR>ZM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n              <item><OPERAZIONE>0200</OPERAZIONE><DESCRIZIONE>Automezzi</DESCRIZIONE><CHIAVE_CONTR>PM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n            </OPERAZIONI>\n          </item>\n\n          <!-- 2) ATTIVAZIONE — APERTURA su contatore esistente (TP_ATT_PM=ADS) -->\n          <item>\n            <ORDINE>000090000002</ORDINE>\n            <TIPO_ORDINE>ATTI</TIPO_ORDINE>\n            <TIPO_ORDINE_DESC>Misuratori - Apertura (sigillo)</TIPO_ORDINE_DESC>\n            <TP_ATT_PM>ADS</TP_ATT_PM>\n            <DESCRIZIONE>Apertura fornitura - subentro</DESCRIZIONE>\n            <DIVISIONE>SP1</DIVISIONE>\n            <CENTRO_MANUT>SP1</CENTRO_MANUT>\n            <CL_LAV_RESP>ACNOT01A</CL_LAV_RESP>\n            <STATO>RIL. CALP EDCO KKMP NLIA</STATO>\n            <DATA_CREAZ>2026-09-24</DATA_CREAZ>\n            <DATA_INIZIO>2026-09-24</DATA_INIZIO>\n            <DATA_FINE>2026-09-24</DATA_FINE>\n            <PRIORITA>3</PRIORITA>\n            <SETTORE_CONTABILE>POT</SETTORE_CONTABILE>\n            <CLIENTE>\n              <NOME>Luca</NOME>\n              <COGNOME>Bianchi</COGNOME>\n              <TELEFONO>3407654321</TELEFONO>\n            </CLIENTE>\n            <INDIRIZZO>\n              <VIA>VIA MAZZINI</VIA>\n              <CIVICO>22</CIVICO>\n              <CAP>60121</CAP>\n              <LOCALITA>ANCONA</LOCALITA>\n              <PROVINCIA>AN</PROVINCIA>\n            </INDIRIZZO>\n            <DATI_APPARECCHIATURA>\n              <PRODUTTORE>ABB</PRODUTTORE>\n              <NUMERO_SERIE>000000000090000002</NUMERO_SERIE>\n              <UBICAZIONE>A0144</UBICAZIONE>\n              <UBICAZIONE_AGG>Pozzetto su marciapiede</UBICAZIONE_AGG>\n            </DATI_APPARECCHIATURA>\n            <OPERAZIONI>\n              <item><OPERAZIONE>0010</OPERAZIONE><DESCRIZIONE>Trasferimento</DESCRIZIONE><CHIAVE_CONTR>PM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n              <item><OPERAZIONE>0040</OPERAZIONE><DESCRIZIONE>Lavori Idraulici</DESCRIZIONE><CHIAVE_CONTR>ZM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n              <item><OPERAZIONE>0200</OPERAZIONE><DESCRIZIONE>Automezzi</DESCRIZIONE><CHIAVE_CONTR>PM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n            </OPERAZIONI>\n          </item>\n\n          <!-- 3) DISATTIVAZIONE (chiusura fornitura) — contatore esistente -->\n          <item>\n            <ORDINE>000090000003</ORDINE>\n            <TIPO_ORDINE>DISA</TIPO_ORDINE>\n            <TIPO_ORDINE_DESC>Misuratori - Chiusura (sigillo)</TIPO_ORDINE_DESC>\n            <DESCRIZIONE>Chiusura fornitura - cessazione</DESCRIZIONE>\n            <DIVISIONE>SP1</DIVISIONE>\n            <CENTRO_MANUT>SP1</CENTRO_MANUT>\n            <CL_LAV_RESP>ACNOT01A</CL_LAV_RESP>\n            <STATO>RIL. CALP EDCO KKMP NLIA</STATO>\n            <DATA_CREAZ>2026-09-24</DATA_CREAZ>\n            <DATA_INIZIO>2026-09-24</DATA_INIZIO>\n            <DATA_FINE>2026-09-24</DATA_FINE>\n            <PRIORITA>3</PRIORITA>\n            <SETTORE_CONTABILE>POT</SETTORE_CONTABILE>\n            <CLIENTE>\n              <NOME>Anna</NOME>\n              <COGNOME>Verdi</COGNOME>\n              <TELEFONO>3391122334</TELEFONO>\n            </CLIENTE>\n            <INDIRIZZO>\n              <VIA>VIA GARIBALDI</VIA>\n              <CIVICO>5</CIVICO>\n              <CAP>60035</CAP>\n              <LOCALITA>JESI</LOCALITA>\n              <PROVINCIA>AN</PROVINCIA>\n            </INDIRIZZO>\n            <DATI_APPARECCHIATURA>\n              <PRODUTTORE>ABB</PRODUTTORE>\n              <NUMERO_SERIE>000000000090000003</NUMERO_SERIE>\n              <UBICAZIONE>A0144</UBICAZIONE>\n              <UBICAZIONE_AGG>Nicchia esterna</UBICAZIONE_AGG>\n            </DATI_APPARECCHIATURA>\n            <OPERAZIONI>\n              <item><OPERAZIONE>0010</OPERAZIONE><DESCRIZIONE>Trasferimento</DESCRIZIONE><CHIAVE_CONTR>PM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n              <item><OPERAZIONE>0040</OPERAZIONE><DESCRIZIONE>Lavori Idraulici</DESCRIZIONE><CHIAVE_CONTR>ZM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n              <item><OPERAZIONE>0200</OPERAZIONE><DESCRIZIONE>Automezzi</DESCRIZIONE><CHIAVE_CONTR>PM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n            </OPERAZIONI>\n          </item>\n\n          <!-- 4) SOST — METODO 1 \"già creato in SAP\": ciclo SOSCONT1, tipo attività SOS.\n                  SEDE_TECNICA/EQUIPMENT = coppia REALE dell'esempio ufficiale (ordine 000060000663) -->\n          <item>\n            <ORDINE>000090000004</ORDINE>\n            <TIPO_ORDINE>SOST</TIPO_ORDINE>\n            <TP_ATT_PM>SOS</TP_ATT_PM>\n            <TP_ATT_PM_DESC>Sostituzione</TP_ATT_PM_DESC>\n            <GRUPPO_CICLI>SOSCONT1</GRUPPO_CICLI>\n            <DESCRIZIONE>Sostituzione per vetustita</DESCRIZIONE>\n            <DIVISIONE>SP1</DIVISIONE>\n            <CENTRO_MANUT>SP1</CENTRO_MANUT>\n            <CL_LAV_RESP>ACNOT01A</CL_LAV_RESP>\n            <STATO>RIL. CALP EDCO KKMP NLIA</STATO>\n            <DATA_CREAZ>2026-09-24</DATA_CREAZ>\n            <DATA_INIZIO>2026-09-24</DATA_INIZIO>\n            <DATA_FINE>2026-09-24</DATA_FINE>\n            <PRIORITA>1</PRIORITA>\n            <SEDE_TECNICA>10021650</SEDE_TECNICA>\n            <EQUIPMENT>000000000010014546</EQUIPMENT>\n            <SETTORE_CONTABILE>POT</SETTORE_CONTABILE>\n            <CLIENTE>\n              <NOME>Paolo</NOME>\n              <COGNOME>Neri</COGNOME>\n              <TELEFONO>3385566778</TELEFONO>\n            </CLIENTE>\n            <INDIRIZZO>\n              <VIA>VIA DEI TIGLI</VIA>\n              <CIVICO>3</CIVICO>\n              <CAP>60012</CAP>\n              <LOCALITA>TRECASTELLI</LOCALITA>\n              <PROVINCIA>AN</PROVINCIA>\n            </INDIRIZZO>\n            <DATI_APPARECCHIATURA>\n              <PRODUTTORE>ABB</PRODUTTORE>\n              <NUMERO_SERIE>000000000090000004</NUMERO_SERIE>\n              <UBICAZIONE>A0144</UBICAZIONE>\n              <UBICAZIONE_AGG>Cassetta a muro</UBICAZIONE_AGG>\n            </DATI_APPARECCHIATURA>\n            <OPERAZIONI>\n              <item><OPERAZIONE>0010</OPERAZIONE><DESCRIZIONE>Trasferimento</DESCRIZIONE><CHIAVE_CONTR>PM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n              <item><OPERAZIONE>0040</OPERAZIONE><DESCRIZIONE>Lavori Idraulici</DESCRIZIONE><CHIAVE_CONTR>ZM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n              <item><OPERAZIONE>0200</OPERAZIONE><DESCRIZIONE>Automezzi</DESCRIZIONE><CHIAVE_CONTR>PM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n            </OPERAZIONI>\n          </item>\n\n          <!-- 5) SOST — CONTATORE FERMO (TP_ATT_PM=S01): stesso ciclo, con in testa la 0010 \"SOST - Contatore Fermo\"\n                  e le altre spostate di +10 (regola del backend: dominio/tipiOrdine.ts) -->\n          <item>\n            <ORDINE>000090000005</ORDINE>\n            <TIPO_ORDINE>SOST</TIPO_ORDINE>\n            <TP_ATT_PM>S01</TP_ATT_PM>\n            <TP_ATT_PM_DESC>Contatore fermo</TP_ATT_PM_DESC>\n            <GRUPPO_CICLI>SOSCONT1</GRUPPO_CICLI>\n            <DESCRIZIONE>Sostituzione - contatore fermo</DESCRIZIONE>\n            <DIVISIONE>SP1</DIVISIONE>\n            <CENTRO_MANUT>SP1</CENTRO_MANUT>\n            <CL_LAV_RESP>ACNOT01A</CL_LAV_RESP>\n            <STATO>RIL. CALP EDCO KKMP NLIA</STATO>\n            <DATA_CREAZ>2026-09-24</DATA_CREAZ>\n            <DATA_INIZIO>2026-09-24</DATA_INIZIO>\n            <DATA_FINE>2026-09-24</DATA_FINE>\n            <PRIORITA>1</PRIORITA>\n            <SETTORE_CONTABILE>POT</SETTORE_CONTABILE>\n            <CLIENTE>\n              <NOME>Giulia</NOME>\n              <COGNOME>Gialli</COGNOME>\n              <TELEFONO>3372233445</TELEFONO>\n            </CLIENTE>\n            <INDIRIZZO>\n              <VIA>VIA PASCOLI</VIA>\n              <CIVICO>18</CIVICO>\n              <CAP>61032</CAP>\n              <LOCALITA>FANO</LOCALITA>\n              <PROVINCIA>PU</PROVINCIA>\n            </INDIRIZZO>\n            <DATI_APPARECCHIATURA>\n              <PRODUTTORE>ABB</PRODUTTORE>\n              <NUMERO_SERIE>000000000090000005</NUMERO_SERIE>\n              <UBICAZIONE>A0144</UBICAZIONE>\n              <UBICAZIONE_AGG>Vano scala piano terra</UBICAZIONE_AGG>\n            </DATI_APPARECCHIATURA>\n            <OPERAZIONI>\n              <item><OPERAZIONE>0010</OPERAZIONE><DESCRIZIONE>SOST - Contatore Fermo</DESCRIZIONE><CHIAVE_CONTR>PM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n              <item><OPERAZIONE>0020</OPERAZIONE><DESCRIZIONE>Trasferimento</DESCRIZIONE><CHIAVE_CONTR>PM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n              <item><OPERAZIONE>0050</OPERAZIONE><DESCRIZIONE>Lavori Idraulici</DESCRIZIONE><CHIAVE_CONTR>ZM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n              <item><OPERAZIONE>0210</OPERAZIONE><DESCRIZIONE>Automezzi</DESCRIZIONE><CHIAVE_CONTR>PM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n            </OPERAZIONI>\n          </item>\n\n          <!-- 6) PRONTO INTERVENTO (OdL) — ZF01 Pronto Intervento Fognatura, ciclo PROINT2, settore FOG,\n                  nato dall'avviso ZF 000400090002 (come l'ordine reale 33062) -->\n          <item>\n            <ORDINE>000090000006</ORDINE>\n            <TIPO_ORDINE>ZF01</TIPO_ORDINE>\n            <TP_ATT_PM>PI</TP_ATT_PM>\n            <TP_ATT_PM_DESC>Pronto intervento</TP_ATT_PM_DESC>\n            <GRUPPO_CICLI>PROINT2</GRUPPO_CICLI>\n            <DESCRIZIONE>Pronto intervento - fognatura intasata</DESCRIZIONE>\n            <DIVISIONE>SP1</DIVISIONE>\n            <CENTRO_MANUT>SP1</CENTRO_MANUT>\n            <CL_LAV_RESP>ACNOT01A</CL_LAV_RESP>\n            <STATO>RIL. CALP EDCO KKMP NLIA</STATO>\n            <DATA_CREAZ>2026-09-24</DATA_CREAZ>\n            <DATA_INIZIO>2026-09-24</DATA_INIZIO>\n            <DATA_FINE>2026-09-24</DATA_FINE>\n            <PRIORITA>1</PRIORITA>\n            <SETTORE_CONTABILE>FOG</SETTORE_CONTABILE>\n            <AVVISO>000400090002</AVVISO>\n            <INDIRIZZO>\n              <VIA>VIA TRIESTE</VIA>\n              <CIVICO>40</CIVICO>\n              <CAP>60121</CAP>\n              <LOCALITA>ANCONA</LOCALITA>\n              <PROVINCIA>AN</PROVINCIA>\n            </INDIRIZZO>\n            <OPERAZIONI>\n              <item><OPERAZIONE>0010</OPERAZIONE><DESCRIZIONE>Trasferimento</DESCRIZIONE><CHIAVE_CONTR>PM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n              <item><OPERAZIONE>0080</OPERAZIONE><DESCRIZIONE>Altro</DESCRIZIONE><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n              <item><OPERAZIONE>0140</OPERAZIONE><DESCRIZIONE>Ispezione fognaria</DESCRIZIONE><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n              <item><OPERAZIONE>0200</OPERAZIONE><DESCRIZIONE>Automezzi</DESCRIZIONE><CHIAVE_CONTR>PM01</CHIAVE_CONTR><CENTRO_LAVORO>ACNOT01A</CENTRO_LAVORO><LAVORO>0.0</LAVORO><UNITA>H</UNITA></item>\n            </OPERAZIONI>\n          </item>\n\n        </ORDINI>\n        <AVVISI>\n\n          <!-- A) PRONTO INTERVENTO H2O — tipo ZH (priorità 5 = \"Situazione di Peric.\" nello schema ZP) -->\n          <item>\n            <AVVISO>000400090001</AVVISO>\n            <TIPO_AVVISO>ZH</TIPO_AVVISO>\n            <DESCRIZIONE>Perdita idrica su strada - pronto intervento</DESCRIZIONE>\n            <CENTRO_MANUT>SP1</CENTRO_MANUT>\n            <PRIORITA>5</PRIORITA>\n            <DATA_AVVISO>2026-09-24</DATA_AVVISO>\n            <DATA_CREAZ>2026-09-24</DATA_CREAZ>\n            <ORA_AVVISO>083000</ORA_AVVISO>\n            <STATO>MSPR</STATO>\n            <CLIENTE>\n              <NOME>Franco</NOME>\n              <COGNOME>Blu</COGNOME>\n              <TELEFONO>3355566778</TELEFONO>\n            </CLIENTE>\n            <INDIRIZZO>\n              <VIA>VIA TRIESTE</VIA>\n              <CIVICO>12</CIVICO>\n              <CAP>60121</CAP>\n              <LOCALITA>ANCONA</LOCALITA>\n              <PROVINCIA>AN</PROVINCIA>\n            </INDIRIZZO>\n          </item>\n\n          <!-- B) PRONTO INTERVENTO FOGNATURA — tipo ZF (già collegato all'OdL ZF01 000090000006) -->\n          <item>\n            <AVVISO>000400090002</AVVISO>\n            <TIPO_AVVISO>ZF</TIPO_AVVISO>\n            <DESCRIZIONE>Fognatura intasata - pronto intervento</DESCRIZIONE>\n            <CENTRO_MANUT>SP1</CENTRO_MANUT>\n            <PRIORITA>1</PRIORITA>\n            <DATA_AVVISO>2026-09-24</DATA_AVVISO>\n            <DATA_CREAZ>2026-09-24</DATA_CREAZ>\n            <ORA_AVVISO>084500</ORA_AVVISO>\n            <ORDINE>000090000006</ORDINE>\n            <STATO>MSPR</STATO>\n            <INDIRIZZO>\n              <VIA>VIA TRIESTE</VIA>\n              <CIVICO>40</CIVICO>\n              <CAP>60121</CAP>\n              <LOCALITA>ANCONA</LOCALITA>\n              <PROVINCIA>AN</PROVINCIA>\n            </INDIRIZZO>\n          </item>\n\n          <!-- C) PRONTO INTERVENTO FOGNATURA libero — per testare \"Genera ordine\" dalla tablet (ZF01) -->\n          <item>\n            <AVVISO>000400090003</AVVISO>\n            <TIPO_AVVISO>ZF</TIPO_AVVISO>\n            <DESCRIZIONE>Tombino ostruito - pronto intervento</DESCRIZIONE>\n            <CENTRO_MANUT>SP1</CENTRO_MANUT>\n            <PRIORITA>1</PRIORITA>\n            <DATA_AVVISO>2026-09-24</DATA_AVVISO>\n            <DATA_CREAZ>2026-09-24</DATA_CREAZ>\n            <ORA_AVVISO>091500</ORA_AVVISO>\n            <STATO>MSPR</STATO>\n            <CLIENTE>\n              <NOME>Elena</NOME>\n              <COGNOME>Viola</COGNOME>\n              <TELEFONO>3312233445</TELEFONO>\n            </CLIENTE>\n            <INDIRIZZO>\n              <VIA>VIA LEOPARDI</VIA>\n              <CIVICO>7</CIVICO>\n              <CAP>60019</CAP>\n              <LOCALITA>SENIGALLIA</LOCALITA>\n              <PROVINCIA>AN</PROVINCIA>\n            </INDIRIZZO>\n          </item>\n\n        </AVVISI>\n      </MESSAGGIO>\n    </pm:riceviPM>\n  </soapenv:Body>\n</soapenv:Envelope>\n"
+            }
+          }
+        },
+        {
+          "name": "1.2 Assegna tutto a TEC001 (bulk) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assegnazioni/bulk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assegnazioni",
+                "bulk"
+              ]
+            },
+            "description": "Senza assegnazione l'oggetto NON compare sul tablet. Un oggetto appartiene a un solo tecnico: riassegnarlo lo sposta.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"tipo\": \"odl\",\n      \"id\": \"000090000001\",\n      \"technicianCID\": \"TEC001\",\n      \"data\": \"2026-09-24\",\n      \"oraInizio\": \"08:00\",\n      \"oraFine\": \"09:00\",\n      \"stato\": \"RICEVUTO\"\n    },\n    {\n      \"tipo\": \"odl\",\n      \"id\": \"000090000002\",\n      \"technicianCID\": \"TEC001\",\n      \"data\": \"2026-09-24\",\n      \"oraInizio\": \"09:00\",\n      \"oraFine\": \"10:00\",\n      \"stato\": \"RICEVUTO\"\n    },\n    {\n      \"tipo\": \"odl\",\n      \"id\": \"000090000003\",\n      \"technicianCID\": \"TEC001\",\n      \"data\": \"2026-09-24\",\n      \"oraInizio\": \"10:00\",\n      \"oraFine\": \"11:00\",\n      \"stato\": \"RICEVUTO\"\n    },\n    {\n      \"tipo\": \"odl\",\n      \"id\": \"000090000004\",\n      \"technicianCID\": \"TEC001\",\n      \"data\": \"2026-09-24\",\n      \"oraInizio\": \"11:00\",\n      \"oraFine\": \"12:00\",\n      \"stato\": \"RICEVUTO\"\n    },\n    {\n      \"tipo\": \"odl\",\n      \"id\": \"000090000005\",\n      \"technicianCID\": \"TEC001\",\n      \"data\": \"2026-09-24\",\n      \"oraInizio\": \"14:00\",\n      \"oraFine\": \"15:00\",\n      \"stato\": \"RICEVUTO\"\n    },\n    {\n      \"tipo\": \"odl\",\n      \"id\": \"000090000006\",\n      \"technicianCID\": \"TEC001\",\n      \"data\": \"2026-09-24\",\n      \"oraInizio\": \"15:00\",\n      \"oraFine\": \"16:00\",\n      \"stato\": \"RICEVUTO\"\n    },\n    {\n      \"tipo\": \"avviso\",\n      \"id\": \"000400090001\",\n      \"technicianCID\": \"TEC001\",\n      \"data\": \"2026-09-24\",\n      \"oraInizio\": \"08:30\",\n      \"oraFine\": \"09:00\",\n      \"stato\": \"RICEVUTO\"\n    },\n    {\n      \"tipo\": \"avviso\",\n      \"id\": \"000400090002\",\n      \"technicianCID\": \"TEC001\",\n      \"data\": \"2026-09-24\",\n      \"oraInizio\": \"08:45\",\n      \"oraFine\": \"09:15\",\n      \"stato\": \"RICEVUTO\"\n    },\n    {\n      \"tipo\": \"avviso\",\n      \"id\": \"000400090003\",\n      \"technicianCID\": \"TEC001\",\n      \"data\": \"2026-09-24\",\n      \"oraInizio\": \"09:15\",\n      \"oraFine\": \"09:45\",\n      \"stato\": \"RICEVUTO\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "1.3 FACOLTATIVO - sposta l ATTI-POS su TEC002 (rilancia 1.2 per riportarlo) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assegnazioni",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assegnazioni"
+              ]
+            },
+            "description": "Dopo questa chiamata l'ATTI 000090000001 sparisce dal tablet di TEC001 e compare su quello di TEC002.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"odl\",\n  \"id\": \"000090000001\",\n  \"technicianCID\": \"TEC002\",\n  \"data\": \"2026-09-24\",\n  \"oraInizio\": \"08:00\",\n  \"oraFine\": \"09:00\",\n  \"stato\": \"RICEVUTO\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - DALLA TABLET: OdL",
+      "description": "",
+      "item": [
+        {
+          "name": "2.1 SOST metodo 3 AUTONOMO, tipo SOS, matricola nota (casetta) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/work-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ]
+            },
+            "description": "La priorita si manda in CODICE ('1' = Programmato, schema ZS). Il backend completa indirizzo/cliente/ubicazione dalla casetta (la matricola 000000000090000004 esiste dopo la richiesta 1.1). Operazioni: 0010/0040/0200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalCode\": \"TMP-ODL-T21-{{$timestamp}}\",\n  \"appointmentDate\": \"2026-09-25T00:00:00.000\",\n  \"appointmentStartTime\": \"08:00\",\n  \"status\": \"RICEVUTO\",\n  \"woType\": \"SOST\",\n  \"woTypeDescription\": \"Sostituzione contatore\",\n  \"tipoAttivitaCodice\": \"SOS\",\n  \"tipoAttivitaNome\": \"Sostituzione\",\n  \"tam\": \"SOST\",\n  \"priorita\": \"1\",\n  \"matricola\": \"000000000090000004\",\n  \"notes\": \"Dati specifici:\\nMatricola contatore da sostituire: 000000000090000004\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.2 SOST metodo 3 AUTONOMO, tipo S01 Contatore fermo -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/work-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ]
+            },
+            "description": "Operazioni generate: 0010 SOST - Contatore Fermo / 0020 / 0050 / 0210.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalCode\": \"TMP-ODL-T22-{{$timestamp}}\",\n  \"appointmentDate\": \"2026-09-25T00:00:00.000\",\n  \"appointmentStartTime\": \"08:00\",\n  \"status\": \"RICEVUTO\",\n  \"woType\": \"SOST\",\n  \"woTypeDescription\": \"Sostituzione contatore\",\n  \"tipoAttivitaCodice\": \"S01\",\n  \"tipoAttivitaNome\": \"Contatore fermo\",\n  \"tam\": \"SOST\",\n  \"priorita\": \"1\",\n  \"matricola\": \"000000000090000005\",\n  \"notes\": \"Dati specifici:\\nMatricola contatore da sostituire: 000000000090000005\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.3 SOST metodo 2 DA ALTRO OdL (DISA 000090000003) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/work-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ]
+            },
+            "description": "ordinePrecedente e la chiave che il backend legge per il legame all'OdL di origine.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalCode\": \"TMP-ODL-T23-{{$timestamp}}\",\n  \"appointmentDate\": \"2026-09-25T00:00:00.000\",\n  \"appointmentStartTime\": \"08:00\",\n  \"status\": \"RICEVUTO\",\n  \"woType\": \"SOST\",\n  \"woTypeDescription\": \"Sostituzione contatore\",\n  \"tipoAttivitaCodice\": \"SOS\",\n  \"tipoAttivitaNome\": \"Sostituzione\",\n  \"tam\": \"SOST\",\n  \"priorita\": \"2\",\n  \"matricola\": \"000000000090000003\",\n  \"ordinePrecedente\": \"000090000003\",\n  \"notes\": \"Contatore 000000000090000003\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.4 SOST con matricola SCONOSCIUTA (casetta vuota, dati digitati a mano) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/work-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalCode\": \"TMP-ODL-T24-{{$timestamp}}\",\n  \"appointmentDate\": \"2026-09-25T00:00:00.000\",\n  \"appointmentStartTime\": \"08:00\",\n  \"status\": \"RICEVUTO\",\n  \"woType\": \"SOST\",\n  \"woTypeDescription\": \"Sostituzione contatore\",\n  \"tipoAttivitaCodice\": \"SOS\",\n  \"tam\": \"SOST\",\n  \"priorita\": \"4\",\n  \"matricola\": \"000000000090000099\",\n  \"address\": {\n    \"street\": \"VIA VERDI\",\n    \"streetNumber\": \"8\",\n    \"city\": \"OSIMO\",\n    \"cap\": \"60027\"\n  },\n  \"customer\": {\n    \"nome\": \"Sara\",\n    \"cognome\": \"Rosa\",\n    \"telefono\": \"3300011223\"\n  },\n  \"sedeTecnica\": \"10999999\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.5 SOST SENZA matricola -> 422 (rifiutata)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/work-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ]
+            },
+            "description": "Errore atteso: Per un ordine SOST serve la matricola del contatore da sostituire.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalCode\": \"TMP-ODL-T25-{{$timestamp}}\",\n  \"appointmentDate\": \"2026-09-25T00:00:00.000\",\n  \"appointmentStartTime\": \"08:00\",\n  \"status\": \"RICEVUTO\",\n  \"woType\": \"SOST\",\n  \"woTypeDescription\": \"Sostituzione contatore\",\n  \"tipoAttivitaCodice\": \"SOS\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.6 ZF01 Pronto Intervento Fognatura DA AVVISO 000400090003 -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/work-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ]
+            },
+            "description": "L'indirizzo viene dall'avviso. LIMITE BACKEND VERIFICATO: nasce SENZA operazioni (il backend le costruisce solo per la SOST).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalCode\": \"TMP-ODL-T26-{{$timestamp}}\",\n  \"appointmentDate\": \"2026-09-25T00:00:00.000\",\n  \"appointmentStartTime\": \"08:00\",\n  \"status\": \"RICEVUTO\",\n  \"woType\": \"ZF01\",\n  \"woTypeDescription\": \"Pronto Intervento Fognatura\",\n  \"tipoAttivitaCodice\": \"PI\",\n  \"tipoAttivitaNome\": \"Pronto intervento\",\n  \"tam\": \"ZF01\",\n  \"priorita\": \"1\",\n  \"avvisoOrigine\": \"000400090003\",\n  \"notificationNumberSAP\": \"000400090003\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.7 ZMAV Manutenzione varie DA AVVISO ZH 000400090001 -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/work-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ]
+            },
+            "description": "ZMAV usa lo schema priorita degli ordini (WO): App. person. / Libero / App. da fissare / App. chiuso / App. azienda. LIMITE: nasce SENZA operazioni.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalCode\": \"TMP-ODL-T27-{{$timestamp}}\",\n  \"appointmentDate\": \"2026-09-25T00:00:00.000\",\n  \"appointmentStartTime\": \"08:00\",\n  \"status\": \"RICEVUTO\",\n  \"woType\": \"ZMAV\",\n  \"woTypeDescription\": \"Manutenzione varie\",\n  \"tam\": \"ZMAV\",\n  \"priorita\": \"3\",\n  \"avvisoOrigine\": \"000400090001\",\n  \"notes\": \"Dati specifici:\\nLavoro da eseguire: ripristino carreggiata dopo riparazione perdita\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.8 ATTI dalla tablet -> 422 (NON creabile)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/work-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ]
+            },
+            "description": "Dal campo nascono solo SOST, ZF01, ZMAV. ATTI e DISA arrivano solo da SAP.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalCode\": \"TMP-ODL-T28-{{$timestamp}}\",\n  \"appointmentDate\": \"2026-09-25T00:00:00.000\",\n  \"appointmentStartTime\": \"08:00\",\n  \"status\": \"RICEVUTO\",\n  \"woType\": \"ATTI\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2.9 DISA dalla tablet -> 422 (NON creabile)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/work-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalCode\": \"TMP-ODL-T29-{{$timestamp}}\",\n  \"appointmentDate\": \"2026-09-25T00:00:00.000\",\n  \"appointmentStartTime\": \"08:00\",\n  \"status\": \"RICEVUTO\",\n  \"woType\": \"DISA\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - DALLA TABLET: Avvisi",
+      "description": "",
+      "item": [
+        {
+          "name": "3.1 Avviso ZH Pronto Intervento H2O -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ]
+            },
+            "description": "Tipi proposti dalla tablet (lookup avviso-types): ZH, PA, AS. Priorita = etichette del lookup avviso-priorities (App. da fissare / Urgente / Normale / Bassa).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroAvviso\": \"TMP-AVV-A1-{{$timestamp}}\",\n  \"tipo\": \"ZH\",\n  \"priorita\": \"Urgente\",\n  \"descrizione\": \"Perdita su condotta principale\",\n  \"address\": {\n    \"street\": \"VIA TRIESTE\",\n    \"streetNumber\": \"15\",\n    \"city\": \"ANCONA\"\n  },\n  \"customer\": {\n    \"nome\": \"Marco\",\n    \"cognome\": \"Blu\",\n    \"telefono\": \"3355544332\"\n  },\n  \"noteOperatore\": \"Getto d'acqua visibile\"\n}"
+            }
+          }
+        },
+        {
+          "name": "3.2 Avviso AS Avviso di servizio -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroAvviso\": \"TMP-AVV-A2-{{$timestamp}}\",\n  \"tipo\": \"AS\",\n  \"priorita\": \"Normale\",\n  \"descrizione\": \"Verifica pressione rete\",\n  \"address\": {\n    \"street\": \"VIA LEOPARDI\",\n    \"city\": \"SENIGALLIA\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "3.3 Avviso PA Richiesta preventivo -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroAvviso\": \"TMP-AVV-A3-{{$timestamp}}\",\n  \"tipo\": \"PA\",\n  \"priorita\": \"Bassa\",\n  \"descrizione\": \"Preventivo nuovo allaccio\",\n  \"address\": {\n    \"street\": \"VIA ROMA\",\n    \"city\": \"JESI\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "3.4 Avviso senza descrizione -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ]
+            },
+            "description": "Errore atteso: Campo descrizione mancante.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroAvviso\": \"TMP-AVV-A4-{{$timestamp}}\",\n  \"tipo\": \"ZH\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - Verifica",
+      "description": "",
+      "item": [
+        {
+          "name": "4.1 OdL visti dal tablet di TEC001 -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/work-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.2 Avvisi visti dal tablet di TEC001 -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.3 Casetta: matricola nota -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/anagrafica/equipment?matricola=000000000090000004",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anagrafica",
+                "equipment"
+              ],
+              "query": [
+                {
+                  "key": "matricola",
+                  "value": "000000000090000004"
+                }
+              ]
+            },
+            "description": "Restituisce meter, address, customer, sedeTecnica, equipment, fonte."
+          }
+        },
+        {
+          "name": "4.4 Casetta: matricola sconosciuta -> 200 (null)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/anagrafica/equipment?matricola=000000000090000099",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anagrafica",
+                "equipment"
+              ],
+              "query": [
+                {
+                  "key": "matricola",
+                  "value": "000000000090000099"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.5 Catalogo tipi creabili -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/anagrafica/wo-types",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anagrafica",
+                "wo-types"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.6 Tipi attivita SOST -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/anagrafica/wo-templates?type=SOST",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anagrafica",
+                "wo-templates"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "SOST"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.7 Priorita SOST (schema ZS) -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/anagrafica/priorities?type=SOST",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anagrafica",
+                "priorities"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "SOST"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.8 Cruscotto: tutti gli OdL -> 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/odl",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "odl"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.9 Cruscotto: bozze create dal tablet -> 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/bozze",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bozze"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 - Assistente AI (modello finto in test-api, Groq dal tablet)",
+      "description": "Rotta POST /api/v1/assistente/esito della passerella (backend-locale/assistente). In test-api.ps1 risponde un modello finto con una causa e un materiale inventati: la passerella deve scartarli.",
+      "item": [
+        {
+          "name": "5.1 Assistente senza token -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assistente/esito",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assistente",
+                "esito"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workOrderCode\": \"000090000004\",\n  \"tipoOdl\": \"SOST\",\n  \"testo\": \"ho sostituito il contatore, lettura milleduecentocinquanta virgola cinque, un'ora e mezza di lavoro\"\n}"
+            }
+          }
+        },
+        {
+          "name": "5.2 Assistente senza testo -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assistente/esito",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assistente",
+                "esito"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workOrderCode\": \"000090000004\",\n  \"testo\": \"  \"\n}"
+            }
+          }
+        },
+        {
+          "name": "5.3 Assistente con GET -> 405",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assistente/esito",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assistente",
+                "esito"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5.4 Assistente: bozza validata sui cataloghi -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assistente/esito",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assistente",
+                "esito"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workOrderCode\": \"000090000004\",\n  \"tipoOdl\": \"SOST\",\n  \"testo\": \"ho sostituito il contatore, lettura milleduecentocinquanta virgola cinque, un'ora e mezza di lavoro\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "pm.test('esito normalizzato', () => pm.expect(b.esito).to.eql('SUCCESS'));",
+                  "pm.test('causa inventata scartata', () => pm.expect(b.causa).to.eql(null));",
+                  "pm.test('soluzione del catalogo', () => pm.expect(b.soluzione).to.eql('S01'));",
+                  "pm.test('lettura numerica', () => pm.expect(b.lettura).to.eql(1250.5));",
+                  "pm.test('ore di lavoro', () => pm.expect(b.oreLavoro).to.eql(1.5));",
+                  "pm.test('solo materiali in anagrafica', () => { pm.expect(b.materiali.length).to.eql(1); pm.expect(b.materiali[0].codice).to.eql('M001'); pm.expect(b.materiali[0].um).to.eql('PZ'); });",
+                  "pm.test('incerti: chiavi ammesse e materiale scartato segnalato', () => { pm.expect(b.incerti).to.include('lettura'); pm.expect(b.incerti).to.include('materiali'); pm.expect(b.incerti).to.not.include('campo-sconosciuto'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Controllo aggiunto da backend-locale: ogni richiesta dichiara nel nome",
+          "// lo stato HTTP atteso (es. '-> 201'); qui lo si verifica davvero.",
+          "const m = pm.info.requestName.match(/->\\s*(\\d{3})/);",
+          "if (m) {",
+          "  pm.test('stato HTTP ' + m[1], () => pm.response.to.have.status(Number(m[1])));",
+          "}"
+        ]
+      }
+    }
+  ]
+}
